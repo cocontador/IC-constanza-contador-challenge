@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Nunito Variable", system-ui, sans-serif;
+  --color-brand-blue: #3253a2;
+  --color-brand-blue-dark: #263f7c;
+  --color-brand-orange: #ff6b00;
+  --color-brand-peach: #ffeadc;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-800 antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-orange;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
