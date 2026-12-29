@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI
 from pymongo import AsyncMongoClient
-
+from app import auth, config, documents
 from app import auth, config
 from app.deps import Db, get_current_user
 
@@ -32,6 +32,7 @@ async def health(db: Db) -> dict:
 
 private = APIRouter(prefix="/api", dependencies=[Depends(get_current_user)])
 private.include_router(auth.private_router)
+private.include_router(documents.router)
 
 app.include_router(public)
 app.include_router(private)
