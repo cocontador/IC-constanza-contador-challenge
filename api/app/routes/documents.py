@@ -44,7 +44,7 @@ async def list_documents(
     total = await db.documents.count_documents(query)
     cursor = await db.documents.aggregate([
         {"$match": query},
-        # El foliohace que no se repita entre páginas.
+        # El folio desempata: sin él, una fila podría repetirse entre páginas.
         {"$sort": {"due_date": 1, "folio": 1}},
         {"$skip": (page - 1) * page_size},
         {"$limit": page_size},

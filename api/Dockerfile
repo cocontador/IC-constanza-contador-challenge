@@ -13,7 +13,7 @@ COPY . .
 USER app
 CMD ["python", "-m", "pytest", "-v", "-p", "no:cacheprovider"]
 
-# Imagen final.
+# Imagen final: la última etapa es la que se usa por defecto.
 FROM base
 COPY . .
 USER app

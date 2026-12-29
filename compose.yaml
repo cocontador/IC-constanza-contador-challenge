@@ -2,9 +2,6 @@ services:
   mongo:
     image: mongo:8
     attach: false
-    ports:
-      # Solo para revisar los datos con Compass en desarrollo.
-      - "127.0.0.1:27018:27017"
     volumes:
       - mongo-data:/data/db
     healthcheck:
@@ -30,12 +27,23 @@ services:
       # Valores de desarrollo. En producción se definen fuera del repositorio.
       JWT_SECRET: ${JWT_SECRET:-solo-para-desarrollo-local-cambiar-en-produccion}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
-    ports:
-      # Solo para probar el backend. Se quita cuando exista el frontend.
-      - "127.0.0.1:8000:8000"
     depends_on:
       seed:
         condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  # Lo único que se publica: la API y MongoDB solo se ven dentro de Docker.
+  web:
+    build: ./web
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
 
   # Solo corre con: docker compose --profile test run --rm --build api-tests
   api-tests:
