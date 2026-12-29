@@ -2,6 +2,9 @@ services:
   mongo:
     image: mongo:8
     attach: false
+    ports:
+      # Solo para revisar los datos con Compass en desarrollo.
+      - "127.0.0.1:27018:27017"
     volumes:
       - mongo-data:/data/db
     healthcheck:
@@ -24,15 +27,31 @@ services:
     build: ./api
     environment:
       MONGO_URL: mongodb://mongo:27017
-      # Valores de desarrollo.
+      # Valores de desarrollo. En producción se definen fuera del repositorio.
       JWT_SECRET: ${JWT_SECRET:-solo-para-desarrollo-local-cambiar-en-produccion}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
     ports:
-      # Para prueba del backen, se quita cuando exista el frontend.
+      # Solo para probar el backend. Se quita cuando exista el frontend.
       - "127.0.0.1:8000:8000"
     depends_on:
       seed:
         condition: service_completed_successfully
+
+  # Solo corre con: docker compose --profile test run --rm --build api-tests
+  api-tests:
+    profiles: ["test"]
+    build:
+      context: ./api
+      target: test
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      # Base aparte: los tests nunca tocan los datos de la app.
+      MONGO_DB: compliance_test
+      JWT_SECRET: secreto-exclusivo-para-tests-de-integracion
+      COOKIE_SECURE: "false"
+    depends_on:
+      mongo:
+        condition: service_healthy
 
 volumes:
   mongo-data:
