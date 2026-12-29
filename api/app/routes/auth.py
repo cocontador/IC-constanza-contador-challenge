@@ -3,25 +3,14 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, Field
 
 from app import config
 from app.deps import CurrentUser, Db
+from app.schemas import LoginIn, UserOut
 from app.security import create_token, verify_password
 
 public_router = APIRouter(prefix="/auth")
 private_router = APIRouter(prefix="/auth")
-
-
-class LoginIn(BaseModel):
-    email: str = Field(max_length=254)
-    password: str = Field(max_length=128)
-
-
-class UserOut(BaseModel):
-    email: str
-    name: str
-    role: str
 
 
 @public_router.post("/login")
