@@ -1,0 +1,37 @@
+from contextlib import asynccontextmanager
+
+from fastapi import APIRouter, Depends, FastAPI
+from pymongo import AsyncMongoClient
+
+from app import auth, config
+from app.deps import Db, get_current_user
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if len(config.JWT_SECRET) < 32:
+        raise RuntimeError("JWT_SECRET debe tener al menos 32 caracteres")
+    # Un solo cliente para toda la app. PyMongo maneja el pool de conexiones.
+    async with AsyncMongoClient(config.MONGO_URL) as client:
+        app.state.db = client[config.MONGO_DB]
+        yield
+
+
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+# Rutas públicas.
+public = APIRouter(prefix="/api")
+public.include_router(auth.public_router)
+
+
+@public.get("/health")
+async def health(db: Db) -> dict:
+    await db.command("ping")
+    return {"status": "ok"}
+
+
+private = APIRouter(prefix="/api", dependencies=[Depends(get_current_user)])
+private.include_router(auth.private_router)
+
+app.include_router(public)
+app.include_router(private)

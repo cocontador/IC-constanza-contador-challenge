@@ -1,0 +1,38 @@
+services:
+  mongo:
+    image: mongo:8
+    attach: false
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Corre una vez y termina. Si ya hay datos, no los toca.
+  seed:
+    build: ./api
+    command: ["python", "seed.py"]
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  api:
+    build: ./api
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      # Valores de desarrollo.
+      JWT_SECRET: ${JWT_SECRET:-solo-para-desarrollo-local-cambiar-en-produccion}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      # Para prueba del backen, se quita cuando exista el frontend.
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+volumes:
+  mongo-data:

@@ -1,0 +1,51 @@
+{
+    "subcontractors": [
+        {
+            "id": "sub-001",
+            "name": "Constructora Andes SpA",
+            "rut": "76123456-0"
+        },
+        {
+            "id": "sub-002",
+            "name": "Montajes El Maestro Ltda.",
+            "rut": "77654321-7"
+        }
+    ],
+    "documents": [
+        {
+            "folio": 1001,
+            "type": "F30",
+            "due_date": "2027-01-31",
+            "status": "approved",
+            "subcontractor_id": "sub-001"
+        },
+        {
+            "folio": 1002,
+            "type": "F30-1",
+            "due_date": "2026-10-31",
+            "status": "expired",
+            "subcontractor_id": "sub-002"
+        },
+        {
+            "folio": 1003,
+            "type": "employment_contract",
+            "due_date": "2027-06-30",
+            "status": "pending",
+            "subcontractor_id": "sub-001"
+        },
+        {
+            "folio": 1004,
+            "type": "payslip",
+            "due_date": "2026-12-31",
+            "status": "rejected",
+            "subcontractor_id": "sub-002"
+        },
+        {
+            "folio": 1005,
+            "type": "mutual_certificate",
+            "due_date": "2027-03-15",
+            "status": "pending",
+            "subcontractor_id": "sub-001"
+        }
+    ]
+}
