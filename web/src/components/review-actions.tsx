@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, errorMessage } from "@/lib/api";
 import type { ComplianceDocument, ReviewStatus } from "@/lib/types";
+import { useToast } from "./toast";
 
 const ACTIONS: { status: ReviewStatus; label: string; className: string }[] = [
   {
@@ -21,10 +22,16 @@ const ACTIONS: { status: ReviewStatus; label: string; className: string }[] = [
 /** Se usa igual en el listado y en el detalle. */
 export function ReviewActions({ document }: { document: ComplianceDocument }) {
   const queryClient = useQueryClient();
+  const showToast = useToast();
   const review = useMutation({
     mutationFn: (status: ReviewStatus) => api.review(document.folio, status),
     // Al devolver la promesa, los botones siguen bloqueados hasta que todo se actualiza:
     // resumen, listado y detalle.
+        // Confirma con lo que respondió el servidor, no con lo que se pidió.
+    onSuccess: ({ folio, status }) =>
+      status === "approved"
+        ? showToast(`El documento ${folio} fue aprobado.`, "success")
+        : showToast(`El documento ${folio} fue rechazado.`, "danger"),
     onSettled: () => queryClient.invalidateQueries(),
   });
 
