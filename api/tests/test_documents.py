@@ -25,6 +25,7 @@ def test_reviewer_never_sees_documents_out_of_scope(client, login):
 
     summary = get("/api/summary").json()
     assert (summary["total"], summary["pending"]) == (2, 1)
+    assert summary["by_status"] == {"pending": 1, "approved": 0, "rejected": 0, "expired": 1}
     assert [(s["id"], s["count"]) for s in summary["top_subcontractors"]] == [("propio", 1)]
 
 
@@ -77,3 +78,60 @@ def test_pages_do_not_repeat_or_skip_documents(client, login):
         folios += [d["folio"] for d in data["items"]]
 
     assert folios == [1, 2, 3, 4, 5]
+
+
+def test_search_finds_by_folio_name_or_rut_within_scope(client, login, db):
+    db.subcontractors.update_one({"_id": "propio"}, {"$set": {"name": "Climatización Ñuble SpA"}})
+    admin, reviewer = login(ADMIN), login(REVIEWER)
+
+    def search(text: str, session: dict) -> list[int]:
+        response = client.get("/api/documents", params={"q": text}, headers=session)
+        return [d["folio"] for d in response.json()["items"]]
+
+    assert search("climatizacion nuble", admin) == [1, 2]  # sin tildes ni ñ
+    assert search("76.123.456-0", admin) == [1, 2]  # RUT con puntos
+    assert search("3", reviewer) == []  # folio ajeno
+    assert search("Ajeno", reviewer) == []
+    assert search("Ajeno", admin) == [3, 4, 5]
+    assert search("*", admin) == []  # el texto se busca literal, no como patrón
+
+
+def test_filters_by_type_and_due_date_can_be_combined(client, login, db):
+    db.documents.update_one({"folio": 1}, {"$set": {"type": "payslip", "due_date": "2027-03-01"}})
+    db.documents.update_one({"folio": 3}, {"$set": {"type": "payslip", "due_date": "2027-03-31"}})
+    admin = login(ADMIN)
+
+    def folios(**filters) -> list[int]:
+        response = client.get("/api/documents", params=filters, headers=admin)
+        return [d["folio"] for d in response.json()["items"]]
+
+    assert folios(type="payslip") == [1, 3]
+    # Los dos extremos del rango se incluyen.
+    assert folios(due_from="2027-03-01", due_to="2027-03-31") == [1, 3]
+    assert folios(type="payslip", due_to="2027-03-30") == [1]
+    assert client.get("/api/documents?due_from=31-01-2027", headers=admin).status_code == 422
+
+
+@pytest.mark.parametrize("filters", [
+    {},
+    {"q": "Ajeno"},
+    {"q": "77.654.321-7"},
+    {"q": "3"},
+    {"q": "a"},
+    {"status": "pending"},
+    {"status": "rejected"},
+    {"type": "F30"},
+    {"subcontractor_id": "ajeno"},
+    {"due_from": "2020-01-01", "due_to": "2030-12-31"},
+    {"q": "Ltda", "status": "expired", "type": "F30", "subcontractor_id": "ajeno"},
+])
+def test_no_filter_lets_the_reviewer_out_of_scope(client, login, filters):
+    """El revisor recibe lo mismo que el admin, menos todo lo ajeno. Ni una fila más."""
+
+    def items(email: str) -> list[dict]:
+        page = client.get("/api/documents", params=filters, headers=login(email)).json()
+        assert page["total"] == len(page["items"])  # el total tampoco delata lo ajeno
+        return page["items"]
+
+    allowed = [d for d in items(ADMIN) if d["subcontractor"]["id"] == "propio"]
+    assert items(REVIEWER) == allowed

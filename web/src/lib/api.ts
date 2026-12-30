@@ -1,10 +1,10 @@
 import axios, { isAxiosError } from "axios";
 
+import type { DocumentFilters } from "./filters";
 import type {
     ComplianceDocument,
     DocumentPage,
     ReviewStatus,
-    Status,
     Subcontractor,
     Summary,
     User,
@@ -23,12 +23,6 @@ http.interceptors.response.use(undefined, (error) => {
     return Promise.reject(error);
 });
 
-export interface DocumentFilters {
-    status?: Status;
-    subcontractor?: string;
-    page: number;
-}
-
 export const api = {
     login: (email: string, password: string) =>
         http.post<User>("/auth/login", { email, password }).then((r) => r.data),
@@ -36,13 +30,22 @@ export const api = {
     me: () => http.get<User>("/auth/me").then((r) => r.data),
     summary: () => http.get<Summary>("/summary").then((r) => r.data),
     subcontractors: () => http.get<Subcontractor[]>("/subcontractors").then((r) => r.data),
-    documents: ({ status, subcontractor, page }: DocumentFilters) =>
-        http
-            .get<DocumentPage>("/documents", {
-                params: { status, subcontractor_id: subcontractor, page },
-            })
-            .then((r) => r.data),
-    document: (folio: string) =>
+    documents: ({ q, status, type, subcontractor, from, to, page }: DocumentFilters) =>
+    http
+      .get<DocumentPage>("/documents", {
+        // axios omite los que vienen sin valor.
+        params: {
+          q,
+          status,
+          type,
+          subcontractor_id: subcontractor,
+          due_from: from,
+          due_to: to,
+          page,
+        },
+      })
+      .then((r) => r.data),
+  document: (folio: string) =>
         http.get<ComplianceDocument>(`/documents/${encodeURIComponent(folio)}`).then((r) => r.data),
     review: (folio: number, status: ReviewStatus) =>
         http

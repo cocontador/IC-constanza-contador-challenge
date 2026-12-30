@@ -41,7 +41,7 @@ export function ReviewActions({ document }: { document: ComplianceDocument }) {
             onClick={() => review.mutate(action.status)}
             disabled={review.isPending}
             aria-label={`${action.label} documento ${document.folio}`}
-            className={`border bg-white px-3 py-1.5 text-sm font-bold disabled:pointer-events-none disabled:opacity-50 ${action.className}`}
+            className={`rounded-md border bg-white px-3 py-1.5 text-sm font-bold disabled:pointer-events-none disabled:opacity-50 ${action.className}`}
           >
             {action.label}
           </button>

@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Status = Literal["pending", "approved", "rejected", "expired"]
+DocumentType = Literal["F30", "F30-1", "employment_contract", "payslip", "mutual_certificate"]
 
 
 class LoginIn(BaseModel):
@@ -50,4 +51,5 @@ class TopSubcontractor(SubcontractorOut):
 class SummaryOut(BaseModel):
     total: int
     pending: int
+    by_status: dict[Status, int]
     top_subcontractors: list[TopSubcontractor]

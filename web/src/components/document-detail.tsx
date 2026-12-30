@@ -24,7 +24,7 @@ export function DocumentDetail() {
         Volver al listado
       </Link>
 
-      <section className="mt-4 border-t-4 border-brand-orange bg-white p-6 shadow-sm sm:p-8">
+      <section className="mt-4 rounded-lg border-t-4 border-brand-orange bg-white p-6 shadow-sm sm:p-8">
         {error && (
           <p role="alert" className="text-red-800">
             {errorMessage(error)}

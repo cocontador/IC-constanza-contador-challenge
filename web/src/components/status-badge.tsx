@@ -11,7 +11,7 @@ const COLORS: Record<Status, { text: string; mark: string }> = {
 export function StatusBadge({ status }: { status: Status }) {
   return (
     <span
-      className={`inline-flex items-center gap-2 px-2.5 py-1 text-xs font-extrabold ${COLORS[status].text}`}
+      className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-xs font-extrabold ${COLORS[status].text}`}
     >
       <span aria-hidden="true" className={`size-2 rotate-45 ${COLORS[status].mark}`} />
       {STATUS_LABELS[status]}

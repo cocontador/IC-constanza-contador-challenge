@@ -25,7 +25,7 @@ export function Header() {
           <button
             onClick={() => logout.mutate()}
             disabled={logout.isPending || logout.isSuccess}
-            className="border border-white/50 px-3.5 py-2 font-bold hover:bg-white hover:text-brand-blue disabled:opacity-60"
+            className="rounded-md border border-white/50 px-3.5 py-2 font-bold hover:bg-white hover:text-brand-blue disabled:opacity-60"
           >
             Cerrar sesión
           </button>

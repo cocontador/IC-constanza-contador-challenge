@@ -1,11 +1,12 @@
 import asyncio
+from typing import get_args
 
 from fastapi import APIRouter
 
 from app.deps import CurrentUser, Db
 from app.permissions import scope_filter
 from app.queries import JOIN_SUBCONTRACTOR, to_subcontractor
-from app.schemas import SubcontractorOut, SummaryOut, TopSubcontractor
+from app.schemas import Status, SubcontractorOut, SummaryOut, TopSubcontractor
 
 router = APIRouter()
 
@@ -26,15 +27,29 @@ async def find_top_subcontractors(db: Db, scope: dict) -> list[TopSubcontractor]
     ]
 
 
+async def count_by_status(db: Db, scope: dict) -> dict[str, int]:
+    """Cantidad de documentos en cada estado. Incluye los que están en cero."""
+    cursor = await db.documents.aggregate([
+        {"$match": scope},
+        {"$group": {"_id": "$status", "count": {"$sum": 1}}},
+    ])
+    counts = {row["_id"]: row["count"] for row in await cursor.to_list()}
+    return {status: counts.get(status, 0) for status in get_args(Status)}
+
+
 @router.get("/summary")
 async def get_summary(user: CurrentUser, db: Db) -> SummaryOut:
     scope = scope_filter(user)
-    total, pending, top = await asyncio.gather(
-        db.documents.count_documents(scope),
-        db.documents.count_documents({"$and": [scope, {"status": "pending"}]}),
+    by_status, top = await asyncio.gather(
+        count_by_status(db, scope),
         find_top_subcontractors(db, scope),
     )
-    return SummaryOut(total=total, pending=pending, top_subcontractors=top)
+    return SummaryOut(
+        total=sum(by_status.values()),
+        pending=by_status["pending"],
+        by_status=by_status,
+        top_subcontractors=top,
+    )
 
 
 @router.get("/subcontractors")

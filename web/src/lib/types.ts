@@ -1,6 +1,15 @@
 export const STATUSES = ["pending", "approved", "rejected", "expired"] as const;
 
+export const DOCUMENT_TYPES = [
+  "F30",
+  "F30-1",
+  "employment_contract",
+  "payslip",
+  "mutual_certificate",
+] as const;
+
 export type Status = (typeof STATUSES)[number];
+export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 export type ReviewStatus = "approved" | "rejected";
 
 export interface User {
@@ -33,5 +42,6 @@ export interface DocumentPage {
 export interface Summary {
     total: number;
     pending: number;
+  by_status: Record<Status, number>;
     top_subcontractors: (Subcontractor & { count: number })[];
 }

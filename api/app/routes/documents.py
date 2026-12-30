@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
@@ -6,7 +6,8 @@ from fastapi import APIRouter, HTTPException, Query
 from app.deps import CurrentUser, Db
 from app.permissions import scope_filter
 from app.queries import JOIN_SUBCONTRACTOR, to_document
-from app.schemas import DocumentOut, DocumentPage, Status, StatusIn
+from app.schemas import DocumentOut, DocumentPage, DocumentType, Status, StatusIn
+from app.search import build_query
 
 router = APIRouter(prefix="/documents")
 
@@ -27,19 +28,25 @@ async def find_document(db: Db, user: dict, folio: int) -> DocumentOut:
 async def list_documents(
     user: CurrentUser,
     db: Db,
+    q: Annotated[str | None, Query(max_length=100)] = None,
     status: Status | None = None,
+    type: DocumentType | None = None,
     subcontractor_id: str | None = None,
+    due_from: date | None = None,
+    due_to: date | None = None,
     page: Annotated[int, Query(ge=1, le=100_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> DocumentPage:
-    filters: dict = {}
-    if status:
-        filters["status"] = status
-    if subcontractor_id:
-        filters["subcontractor_id"] = subcontractor_id
-
-    # $and suma las condiciones: el filtro del usuario nunca reemplaza al alcance.
-    query = {"$and": [scope_filter(user), filters]}
+    query = await build_query(
+        db,
+        user,
+        q=q,
+        status=status,
+        type=type,
+        subcontractor_id=subcontractor_id,
+        due_from=due_from,
+        due_to=due_to,
+    )
 
     total = await db.documents.count_documents(query)
     cursor = await db.documents.aggregate([

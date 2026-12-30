@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 
 import { api, errorMessage } from "@/lib/api";
-import background from "./fondo.png";
+import background from "./fondo.jpg";
 
 const inputClass =
     "mt-1 w-full rounded-md border border-slate-400 bg-white px-3 py-2 font-normal focus:border-brand-blue";

@@ -32,6 +32,7 @@ docker compose --profile test run --rm --build api-tests
 ```text
 api/                 FastAPI
   app/permissions.py   qué puede ver cada perfil
+  app/search.py        filtros del listado
   app/security.py      contraseñas y JWT
   app/deps.py          valida la sesión en cada petición
   app/routes/          rutas por tema
@@ -58,6 +59,7 @@ El navegador solo habla con Next, que reenvía `/api` a FastAPI. La API y MongoD
 
 - **Un solo lugar decide el alcance:** `scope_filter`. Lo usan el listado, el detalle, el cambio de estado, el resumen y las opciones del filtro.
 - **Los filtros se combinan con `$and`.** Así, un filtro por subcontratista nunca reemplaza al permiso.
+- **Los filtros solo reducen lo visible.** Además de los dos pedidos, agregué búsqueda, tipo de documento y rango de vencimiento. El alcance del perfil va siempre primero, y un test compara lo que recibe cada perfil con distintas combinaciones.
 - **El rol se lee de la base, no del token.** Un cambio de permisos se aplica en la petición siguiente.
 - **Un documento ajeno responde 404, no 403.** No revela que existe.
 - **Las rutas nacen protegidas.** La sesión se exige en el router, y un test recorre todas las rutas para comprobarlo.
@@ -80,14 +82,36 @@ El navegador solo habla con Next, que reenvía `/api` a FastAPI. La API y MongoD
 Los tests corren contra una MongoDB real, en una base separada. Me concentré en sesiones y permisos, porque un error ahí deja entrar a quien no corresponde o muestra datos ajenos, y no se nota a simple vista.
 
 - **Sesiones:** el logout revoca el token, no cierra otras sesiones, y se rechazan tokens alterados, vencidos o sin firma.
-- **Permisos:** el revisor no ve ni modifica nada fuera de su alcance.
+- **Permisos:** el revisor no ve ni modifica nada fuera de su alcance, con cualquier combinación de filtros.
 - **Reglas:** aprobar actualiza el resumen, un vencido no cambia y las páginas no repiten filas.
 
 No agregué tests de la interfaz: los errores visuales se detectan al usarla.
 
 ## Cómo trabajé con IA
 
-Usé Claude como apoyo durante todo el desarrollo, para avanzar más rápido y aprovechar mejor el plazo: planificar, generar código, optimizarlo y resolver errores.
+Usé Claude durante todo el desarrollo, para avanzar más rápido y aprovechar mejor el plazo. Gran parte del código se generó con IA; mi trabajo fue definir qué se necesitaba, integrarlo, probarlo y decidir qué quedaba.
+
+Mi forma de trabajar parte antes del código:
+
+1. **Planificar.** Leer el problema completo y reconocer dónde es fácil equivocarse: la revocación de sesiones y los permisos en todas las consultas.
+2. **Dividir en etapas.** Datos, sesiones, documentos y permisos, tests, interfaz y Docker.
+3. **Definir criterios de aceptación.** Cada etapa tenía un resultado concreto que debía cumplirse antes de pasar a la siguiente.
+4. **Convertir los criterios en tests.** Así la IA puede comprobar por sí misma si lo que hace es correcto, en vez de depender solo de mi revisión.
+5. **Iterar y revisar.** Levantar cada etapa en mi equipo, comparar con el criterio y corregir.
+
+Algunos criterios que usé:
+
+| Etapa | Criterio de aceptación | Cómo se valida |
+| --- | --- | --- |
+| Datos | 5.000 documentos, 200 subcontratistas y 2 usuarios, sin duplicar al reiniciar | Salida del seed |
+| Sesiones | Un token copiado antes del logout recibe 401 después | `test_sessions.py` |
+| Permisos | El revisor nunca recibe un documento ajeno, ni en el total | `test_documents.py` |
+| Interfaz | Al volver del detalle se conservan filtros y página | Prueba en el navegador |
+| Entrega | Todo levanta con un solo comando | `docker compose up --build` |
+
+En este proyecto validé primero cada etapa del backend a mano contra su criterio y luego dejé esos casos como tests. Desde ahí sirvieron de red de seguridad para lo que vino después, como los filtros adicionales.
+
+`AGENTS.md` reúne las reglas que el código generado debía respetar. No todo salió bien a la primera: al integrar Docker, la imagen de la API quedó con la configuración del frontend. Lo detecté porque la construcción buscaba Node en vez de Python, y lo corregí separando ambos archivos.
 
 ## Qué dejé fuera y qué haría con más tiempo
 
@@ -95,5 +119,8 @@ Usé Claude como apoyo durante todo el desarrollo, para avanzar más rápido y a
 - **Proceso diario que marque documentos como vencidos.** Hoy el estado viene del seed y no cambia solo cuando pasa la fecha.
 - **Historial de cambios de estado.** Hoy se guarda solo quién hizo la última revisión y cuándo.
 - **Tests de los flujos principales en el navegador** e integración continua en GitHub Actions.
-- **Buscador dentro del filtro de subcontratistas**, útil con 200 opciones.
 - **HTTPS y secretos fuera del repositorio.** `compose.yaml` trae un secreto de desarrollo para que levante sin configuración; en producción se define con `JWT_SECRET` y `COOKIE_SECURE=true`.
+
+## Créditos
+
+Foto del login: Pexels, editada en Canva.
