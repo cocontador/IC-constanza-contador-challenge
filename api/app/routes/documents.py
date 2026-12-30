@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Path, Query
 
 from app.deps import CurrentUser, Db
 from app.permissions import scope_filter
@@ -10,6 +10,9 @@ from app.schemas import DocumentOut, DocumentPage, DocumentType, Status, StatusI
 from app.search import build_query
 
 router = APIRouter(prefix="/documents")
+
+# MongoDB no admite enteros de más de 8 bytes: un folio enorme responde 422, no 500.
+Folio = Annotated[int, Path(ge=1, le=10**15)]
 
 
 async def find_document(db: Db, user: dict, folio: int) -> DocumentOut:
@@ -68,12 +71,12 @@ async def list_documents(
 
 
 @router.get("/{folio}")
-async def get_document(folio: int, user: CurrentUser, db: Db) -> DocumentOut:
+async def get_document(folio: Folio, user: CurrentUser, db: Db) -> DocumentOut:
     return await find_document(db, user, folio)
 
 
 @router.patch("/{folio}/status")
-async def change_status(folio: int, body: StatusIn, user: CurrentUser, db: Db) -> DocumentOut:
+async def change_status(folio: Folio, body: StatusIn, user: CurrentUser, db: Db) -> DocumentOut:
     # Permiso, regla y cambio van en una sola operación atómica.
     result = await db.documents.update_one(
         {"$and": [scope_filter(user), {"folio": folio, "status": {"$ne": "expired"}}]},
